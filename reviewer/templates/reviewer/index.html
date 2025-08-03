@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🤖 PR Reviewer - AI-Powered GitHub PR Analysis</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #4361ee;
+            --secondary-color: #3f37c9;
+            --success-color: #4cc9f0;
+            --warning-color: #f72585;
+            --info-color: #4895ef;
+            --light-color: #f8f9fa;
+            --dark-color: #212529;
+            --security-color: #ff416c;
+            --missing-color: #f7971e;
+            --quality-color: #56ab2f;
+            --debug-color: #e83e8c;
+            --explanation-color: #f7971e;
+            --ai-color: #4361ee;
+        }
+        body {
+            background-color: #f0f2f5;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .navbar {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        }
+        .card {
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+            border: none;
+            margin-bottom: 20px;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        .review-card {
+            overflow: hidden;
+        }
+        .review-header {
+            padding: 15px 20px;
+            color: white;
+            font-weight: bold;
+            border-top-left-radius: 15px;
+            border-top-right-radius: 15px;
+        }
+        .security-header {
+            background: linear-gradient(135deg, var(--security-color), #ff4b2b);
+        }
+        .missing-header {
+            background: linear-gradient(135deg, var(--missing-color), #ffd200);
+        }
+        .quality-header {
+            background: linear-gradient(135deg, var(--quality-color), #a8e063);
+        }
+        .debug-header {
+            background: linear-gradient(135deg, var(--debug-color), #6f42c1);
+        }
+        .explanations-header {
+            background: linear-gradient(135deg, var(--explanation-color), #ffd200);
+        }
+        .clones-header {
+            background: linear-gradient(135deg, var(--quality-color), #a8e063);
+        }
+        .arch-header {
+            background: linear-gradient(135deg, #6a3093, #a044ff);
+        }
+        .ai-header {
+            background: linear-gradient(135deg, var(--ai-color), var(--success-color));
+        }
+        .review-item {
+            padding: 12px 20px;
+            border-left: 4px solid;
+            margin: 8px 0;
+            background-color: white;
+            transition: all 0.3s ease;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        .review-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        .security-item {
+            border-left-color: var(--security-color);
+        }
+        .missing-item {
+            border-left-color: var(--missing-color);
+        }
+        .quality-item {
+            border-left-color: var(--quality-color);
+        }
+        .ai-item {
+            border-left-color: var(--ai-color);
+        }
+        .success-item {
+            border-left-color: var(--quality-color);
+        }
+        .debug-tool-item {
+            border-left-color: var(--debug-color);
+            background-color: rgba(255, 255, 255, 0.9);
+        }
+        .debug-code-item {
+            border-left-color: #6f42c1;
+            background-color: rgba(255, 255, 255, 0.9);
+        }
+        .explanation-item {
+            border-left-color: var(--explanation-color);
+            background-color: white;
+            padding: 15px 20px;
+            border-left: 4px solid;
+            margin: 8px 0;
+            transition: all 0.3s ease;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        .explanation-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        .explanation-header {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+            font-size: 1.1em;
+        }
+        .explanation-body {
+            padding-left: 10px;
+        }
+        .explanation-section {
+            margin-bottom: 12px;
+        }
+        .explanation-section:last-child {
+            margin-bottom: 0;
+        }
+        .explanation-label {
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 4px;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .explanation-text {
+            color: #666;
+            line-height: 1.5;
+        }
+        .loading-spinner {
+            width: 3rem;
+            height: 3rem;
+        }
+        .form-control:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 0.25rem rgba(67, 97, 238, 0.25);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border: none;
+            padding: 10px 20px;
+            font-weight: 600;
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, var(--secondary-color), var(--primary-color));
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        .no-results {
+            text-align: center;
+            padding: 30px;
+            color: #6c757d;
+        }
+        .error-message {
+            background-color: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        /* Markdown content styling */
+        .markdown-content {
+            padding: 1rem;
+        }
+        .markdown-content h1, 
+        .markdown-content h2, 
+        .markdown-content h3 {
+            color: #333;
+            margin-bottom: 1rem;
+        }
+        .markdown-content h1 {
+            border-bottom: 2px solid var(--ai-color);
+            padding-bottom: 10px;
+        }
+        .markdown-content h2 {
+            color: var(--ai-color);
+            margin-top: 25px;
+            margin-bottom: 15px;
+        }
+        .markdown-content h3 {
+            color: #4895ef;
+            margin-top: 20px;
+            margin-bottom: 10px;
+        }
+        .markdown-content p {
+            margin-bottom: 15px;
+            line-height: 1.6;
+        }
+        .markdown-content strong {
+            color: #3f37c9;
+        }
+        .markdown-content ul {
+            list-style-type: none;
+            padding-left: 0;
+            margin-bottom: 15px;
+        }
+        .markdown-content li {
+            margin-bottom: 8px;
+            position: relative;
+            padding-left: 20px;
+        }
+        .markdown-content li:before {
+            content: "•";
+            color: var(--ai-color);
+            font-weight: bold;
+            position: absolute;
+            left: 0;
+        }
+        .markdown-content code {
+            background-color: #f8f9fa;
+            padding: 0.2rem 0.4rem;
+            border-radius: 3px;
+            font-family: 'Courier New', Courier, monospace;
+        }
+        .markdown-content pre {
+            background-color: #f8f9fa;
+            padding: 1rem;
+            border-radius: 5px;
+            overflow-x: auto;
+            margin-bottom: 1rem;
+        }
+        .markdown-content pre code {
+            background-color: transparent;
+            padding: 0;
+        }
+        .markdown-content blockquote {
+            border-left: 4px solid var(--ai-color);
+            padding-left: 1rem;
+            color: #6c757d;
+            margin-bottom: 1rem;
+        }
+        .markdown-content table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 1rem;
+        }
+        .markdown-content th,
+        .markdown-content td {
+            border: 1px solid #dee2e6;
+            padding: 0.75rem;
+            text-align: left;
+        }
+        .markdown-content th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+        }
+        .pylint-issue {
+            background: white;
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+            border-radius: 4px;
+            border-left: 4px solid var(--quality-color);
+        }
+        .suggestion {
+            background-color: #f8f9fa;
+            border-radius: 4px;
+            padding: 0.5rem;
+            margin-top: 0.5rem;
+            color: #6c757d;
+        }
+        .badge {
+            font-size: 0.8rem;
+            padding: 0.4em 0.6em;
+        }
+        /* Severity badge colors */
+        .bg-high {
+            background-color: #dc3545 !important;
+        }
+        .bg-medium {
+            background-color: #ffc107 !important;
+        }
+        .bg-low {
+            background-color: #17a2b8 !important;
+        }
+        /* Progress bar styles */
+        .progress-container {
+            margin-top: 1rem;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            padding: 1rem;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        .progress-step {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+        .progress-step:last-child {
+            margin-bottom: 0;
+        }
+        .step-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background-color: #e9ecef;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 1rem;
+            color: #6c757d;
+            font-weight: bold;
+        }
+        .step-icon.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        .step-icon.completed {
+            background-color: var(--success-color);
+            color: white;
+        }
+        .step-text {
+            flex-grow: 1;
+        }
+        .step-title {
+            font-weight: 600;
+            margin-bottom: 0;
+        }
+        .step-description {
+            font-size: 0.85rem;
+            color: #6c757d;
+            margin-bottom: 0;
+        }
+        /* Export button styles */
+        .export-btn {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            z-index: 1000;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+        }
+        .export-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+        }
+        .export-menu {
+            position: fixed;
+            bottom: 90px;
+            left: 20px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            padding: 0.5rem 0;
+            min-width: 180px;
+            z-index: 1000;
+            display: none;
+        }
+        .export-menu.show {
+            display: block;
+        }
+        .export-item {
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .export-item:hover {
+            background-color: #f8f9fa;
+        }
+        /* Flexbox utilities */
+        .d-flex {
+            display: flex !important;
+        }
+        .justify-content-between {
+            justify-content: space-between !important;
+        }
+        .align-items-start {
+            align-items: flex-start !important;
+        }
+        /* Margin utilities */
+        .me-2 {
+            margin-right: 0.5rem !important;
+        }
+        .mt-2 {
+            margin-top: 0.5rem !important;
+        }
+        .mt-3 {
+            margin-top: 1rem !important;
+        }
+        /* Display utilities */
+        .d-none {
+            display: none !important;
+        }
+        /* Icon styling */
+        .fas {
+            font-family: 'Font Awesome 5 Free';
+            font-weight: 900;
+            -moz-osx-font-smoothing: grayscale;
+            -webkit-font-smoothing: antialiased;
+            display: inline-block;
+            font-style: normal;
+            font-variant: normal;
+            text-rendering: auto;
+            line-height: 1;
+        }
+        .fa-shield-alt:before {
+            content: "\f3ed";
+        }
+        .fa-file:before {
+            content: "\f15b";
+        }
+        .fa-check-circle:before {
+            content: "\f058";
+        }
+        .fa-exclamation-triangle:before {
+            content: "\f071";
+        }
+        .fa-code:before {
+            content: "\f121";
+        }
+        .fa-wrench:before {
+            content: "\f0ad";
+        }
+        .fa-bug:before {
+            content: "\f188";
+        }
+        .fa-code-branch:before {
+            content: "\f126";
+        }
+        .fa-lightbulb:before {
+            content: "\f0eb";
+        }
+        .fa-project-diagram:before {
+            content: "\f542";
+        }
+        .fa-robot:before {
+            content: "\f544";
+        }
+        .fa-download:before {
+            content: "\f019";
+        }
+        .fa-file-export:before {
+            content: "\f56e";
+        }
+        .fa-file-code:before {
+            content: "\f1c9";
+        }
+        /* Animations */
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .review-item {
+            animation: slideIn 0.3s ease forwards;
+        }
+        /* Stagger animation for multiple items */
+        .review-item:nth-child(1) { animation-delay: 0.1s; }
+        .review-item:nth-child(2) { animation-delay: 0.2s; }
+        .review-item:nth-child(3) { animation-delay: 0.3s; }
+        .review-item:nth-child(4) { animation-delay: 0.4s; }
+        .review-item:nth-child(5) { animation-delay: 0.5s; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark mb-4">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-robot me-2"></i>
+                <span class="fw-bold">🤖 PR Reviewer</span>
+            </a>
+        </div>
+    </nav>
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h4 class="card-title text-center mb-4">
+                            <i class="fas fa-code-branch me-2"></i>
+                            GitHub PR Analyzer
+                        </h4>
+                        <form id="prForm">
+                            <div class="mb-3">
+                                <label for="prUrl" class="form-label">
+                                    <i class="fas fa-link me-2"></i>
+                                    GitHub PR URL
+                                </label>
+                                <input type="url" class="form-control" id="prUrl" 
+                                        placeholder="https://github.com/owner/repo/pull/123" required>
+                                <div class="form-text">Example: https://github.com/django/django/pull/10000</div>
+                            </div>
+                            <div class="mb-3">
+                                <label for="githubToken" class="form-label">
+                                    <i class="fas fa-key me-2"></i>
+                                    GitHub Token
+                                </label>
+                                <input type="password" class="form-control" id="githubToken" 
+                                        placeholder="ghp_xxxxxxxxxxxxxxxxxxxxxxxx">
+                                <div class="form-text">For accessing repositories</div>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-search me-2"></i>
+                                Analyze PR
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                <div id="loading" class="text-center d-none">
+                    <div class="spinner-border text-primary loading-spinner" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-3">Analyzing your PR with AI...</p>
+                    
+                    <!-- Progress indicator -->
+                    <div class="progress-container">
+                        <div class="progress-step">
+                            <div class="step-icon" id="step1">
+                                <i class="fas fa-download"></i>
+                            </div>
+                            <div class="step-text">
+                                <p class="step-title">Fetching PR Data</p>
+                                <p class="step-description">Downloading PR information from GitHub</p>
+                            </div>
+                        </div>
+                        <div class="progress-step">
+                            <div class="step-icon" id="step2">
+                                <i class="fas fa-shield-alt"></i>
+                            </div>
+                            <div class="step-text">
+                                <p class="step-title">Security Analysis</p>
+                                <p class="step-description">Checking for security vulnerabilities</p>
+                            </div>
+                        </div>
+                        <div class="progress-step">
+                            <div class="step-icon" id="step3">
+                                <i class="fas fa-code"></i>
+                            </div>
+                            <div class="step-text">
+                                <p class="step-title">Code Quality Check</p>
+                                <p class="step-description">Running pylint and style checks</p>
+                            </div>
+                        </div>
+                        <div class="progress-step">
+                            <div class="step-icon" id="step4">
+                                <i class="fas fa-robot"></i>
+                            </div>
+                            <div class="step-text">
+                                <p class="step-title">AI Analysis</p>
+                                <p class="step-description">Generating comprehensive AI review</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="modelLoading" class="text-center d-none">
+                    <div class="spinner-border text-info loading-spinner" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-3">Loading free AI model (first time only)...</p>
+                </div>
+                <div id="reviewResults" class="d-none">
+                    <!-- Error message will appear here if there's an error -->
+                    <div id="errorMessage" class="error-message d-none"></div>
+                    
+                    <!-- Security Risks Section -->
+                    <div class="card review-card">
+                        <div class="review-header security-header">
+                            <i class="fas fa-shield-alt me-2"></i>
+                            🔒 Security Risks
+                        </div>
+                        <div class="card-body" id="securityRisks">
+                            <!-- Will be populated by JS -->
+                        </div>
+                    </div>
+                    <!-- Missing Files Section -->
+                    <div class="card review-card">
+                        <div class="review-header missing-header">
+                            <i class="fas fa-file-alt me-2"></i>
+                            ⚠️ Missing Files
+                        </div>
+                        <div class="card-body" id="missingFiles">
+                            <!-- Will be populated by JS -->
+                        </div>
+                    </div>
+                    <!-- Code Quality Section -->
+                    <div class="card review-card">
+                        <div class="review-header quality-header">
+                            <i class="fas fa-check-circle me-2"></i>
+                            ✅ Code Quality
+                        </div>
+                        <div class="card-body" id="codeQuality">
+                            <!-- Will be populated by JS -->
+                        </div>
+                    </div>
+                    <!-- Debug Tools & Code Section -->
+                    <div class="card review-card">
+                        <div class="review-header debug-header">
+                            <i class="fas fa-bug me-2"></i>
+                            🐛 Debug Tools & Code
+                        </div>
+                        <div class="card-body">
+                            <div id="debugTools">
+                                <!-- Will be populated by JS -->
+                            </div>
+                            <div id="debugCode" class="mt-3">
+                                <!-- Will be populated by JS -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Code Clones Section -->
+                    <div class="card review-card">
+                        <div class="review-header ai-header" style="background: linear-gradient(135deg, #56ab2f, #a8e063);">
+                            <i class="fas fa-code-branch me-2"></i>
+                            🔍 Code Clones - CodeBERT
+                        </div>
+                        <div class="card-body" id="codeClones">
+                            <!-- Will be populated by JS -->
+                        </div>
+                    </div>
+                    <!-- Code Explanations Section -->
+                    <div class="card review-card">
+                        <div class="review-header explanations-header">
+                            <i class="fas fa-lightbulb me-2"></i>
+                            💡 Code Explanations - Free AI
+                        </div>
+                        <div class="card-body" id="codeExplanations">
+                            <!-- Will be populated by JS -->
+                        </div>
+                    </div>
+                    <!-- Architectural Issues Section -->
+                    <div class="card review-card">
+                        <div class="review-header ai-header" style="background: linear-gradient(135deg, #6a3093, #a044ff);">
+                            <i class="fas fa-project-diagram me-2"></i>
+                            🏗️ Architectural Issues
+                        </div>
+                        <div class="card-body" id="architecturalIssues">
+                            <!-- Will be populated by JS -->
+                        </div>
+                    </div>
+                    
+                    <!-- AI Analysis Section -->
+                    <div class="card review-card">
+                        <div class="review-header ai-header">
+                            <i class="fas fa-robot me-2"></i>
+                            🤖 AI Analysis
+                        </div>
+                        <div class="card-body" id="aiAnalysis">
+                            <!-- Will be populated by JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Export Button -->
+    <button class="export-btn" id="exportBtn" title="Export Results">
+        <i class="fas fa-download"></i>
+    </button>
+    
+    <!-- Export Menu -->
+    <div class="export-menu" id="exportMenu">
+        <div class="export-item" id="exportJson">
+            <i class="fas fa-file-code me-2"></i> Export as JSON
+        </div>
+        <div class="export-item" id="exportMarkdown">
+            <i class="fas fa-file-export me-2"></i> Export as Markdown
+        </div>
+    </div>
+    
+    <!-- Bootstrap JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.24.1/prism.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.24.1/themes/prism.min.css" rel="stylesheet">
+    
+    <!-- Custom JS -->
+    <script>
+        // Export functionality
+        const exportBtn = document.getElementById('exportBtn');
+        const exportMenu = document.getElementById('exportMenu');
+        
+        exportBtn.addEventListener('click', function() {
+            exportMenu.classList.toggle('show');
+        });
+        
+        // Close export menu when clicking outside
+        document.addEventListener('click', function(event) {
+            if (!exportBtn.contains(event.target) && !exportMenu.contains(event.target)) {
+                exportMenu.classList.remove('show');
+            }
+        });
+        
+        // Export as JSON
+        document.getElementById('exportJson').addEventListener('click', function() {
+            exportResults('json');
+            exportMenu.classList.remove('show');
+        });
+        
+        // Export as Markdown
+        document.getElementById('exportMarkdown').addEventListener('click', function() {
+            exportResults('markdown');
+            exportMenu.classList.remove('show');
+        });
+        
+        // Progress steps
+        const steps = [
+            { id: 'step1', name: 'Fetching PR Data' },
+            { id: 'step2', name: 'Security Analysis' },
+            { id: 'step3', name: 'Code Quality Check' },
+            { id: 'step4', name: 'AI Analysis' }
+        ];
+        
+        let currentStep = 0;
+        
+        function updateProgress(step) {
+            // Reset all steps
+            steps.forEach((s, index) => {
+                const stepElement = document.getElementById(s.id);
+                stepElement.classList.remove('active', 'completed');
+                
+                if (index < step) {
+                    stepElement.classList.add('completed');
+                } else if (index === step) {
+                    stepElement.classList.add('active');
+                }
+            });
+            
+            currentStep = step;
+        }
+        
+        /**
+         * Event listener for form submission
+         * Handles the PR analysis request and response
+         */
+        document.getElementById('prForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            // Get form input values
+            const prUrl = document.getElementById('prUrl').value;
+            const githubToken = document.getElementById('githubToken').value;
+            
+            // Get DOM elements for UI updates
+            const loading = document.getElementById('loading');
+            const modelLoading = document.getElementById('modelLoading');
+            const results = document.getElementById('reviewResults');
+            const errorMessage = document.getElementById('errorMessage');
+            
+            // Show loading state, hide results and errors
+            loading.classList.remove('d-none');
+            modelLoading.classList.remove('d-none');
+            results.classList.add('d-none');
+            errorMessage.classList.add('d-none');
+            
+            // Reset progress
+            updateProgress(0);
+            
+            try {
+                // Simulate progress updates
+                updateProgress(0);
+                setTimeout(() => updateProgress(1), 500);
+                setTimeout(() => updateProgress(2), 1500);
+                setTimeout(() => updateProgress(3), 3000);
+                
+                // Make API request to backend
+                const response = await fetch('/review_pr/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify({ 
+                        pr_url: prUrl,
+                        github_token: githubToken
+                    })
+                });
+                
+                const contentType = response.headers.get('content-type');
+                
+                // Handle JSON response
+                if (contentType && contentType.includes('application/json')) {
+                    const data = await response.json();
+                    
+                    // Complete progress
+                    updateProgress(4);
+                    
+                    displayReview(data);
+                } else {
+                    // Handle non-JSON response (error cases)
+                    const html = await response.text();
+                    
+                    if (html.includes('<!DOCTYPE html>') || html.includes('<html>')) {
+                        errorMessage.textContent = 'Server error. Please check your API keys and try again.';
+                        errorMessage.classList.remove('d-none');
+                        results.classList.add('d-none');
+                    } else {
+                        errorMessage.textContent = 'Unexpected response format. Check console for details.';
+                        errorMessage.classList.remove('d-none');
+                    }
+                }
+            } catch (error) {
+                // Handle network or other errors
+                errorMessage.textContent = 'Network error: ' + error.message;
+                errorMessage.classList.remove('d-none');
+            } finally {
+                // Clean up loading state
+                loading.classList.add('d-none');
+                modelLoading.classList.add('d-none');
+                if (!errorMessage.classList.contains('d-none')) {
+                    results.classList.add('d-none');
+                } else {
+                    results.classList.remove('d-none');
+                }
+            }
+        });
+        
+        /**
+         * Get CSRF token from cookies
+         * Required for Django form submission
+         * @param {string} name - Cookie name to retrieve
+         * @returns {string} Cookie value or null if not found
+         */
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        
+        /**
+         * Display the review results in the UI
+         * Handles all sections: Security, Missing Files, Code Quality, Debug Tools, and AI Analysis
+         * @param {Object} review - The review data from the API
+         */
+        function displayReview(review) {
+            // Make sure the results container is visible
+            const resultsDiv = document.getElementById('reviewResults');
+            resultsDiv.classList.remove('d-none');
+            
+            // Hide loading indicators
+            document.getElementById('loading').classList.add('d-none');
+            document.getElementById('modelLoading').classList.add('d-none');
+            
+            // Hide any previous error message
+            document.getElementById('errorMessage').classList.add('d-none');
+            
+            try {
+                // Display Security Risks Section
+                const securityDiv = document.getElementById('securityRisks');
+                if (securityDiv) {
+                    if (review.security_risks && review.security_risks.length > 0) {
+                        securityDiv.innerHTML = review.security_risks.map(item => 
+                            `<div class="review-item security-item">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                ${item}
+                            </div>`
+                        ).join('');
+                    } else {
+                        securityDiv.innerHTML = '<div class="no-results"><i class="fas fa-check-circle me-2"></i>No security risks found</div>';
+                    }
+                } else {
+                    console.error("Security Risks div not found");
+                }
+                
+                // Display Missing Files Section
+                const missingDiv = document.getElementById('missingFiles');
+                if (review.missing_files && review.missing_files.length > 0) {
+                    missingDiv.innerHTML = review.missing_files.map(item => 
+                        `<div class="review-item missing-item">
+                            <i class="fas fa-file me-2"></i>
+                            ${item}
+                        </div>`
+                    ).join('');
+                } else {
+                    missingDiv.innerHTML = '<div class="no-results"><i class="fas fa-check-circle me-2"></i>No missing files found</div>';
+                }
+                
+                // Display Code Quality Section (pylint and style issues only)
+                try {
+                    displayQualitySection(review.code_quality || []);
+                } catch (error) {
+                    console.error(`Error displaying quality section: ${error.message}`);
+                    handleError(error, 'codeQuality');
+                }
+                
+                // Display Debug Tools Section
+                try {
+                    displayDebugToolsSection(review.debug_tools || []);
+                } catch (error) {
+                    console.error(`Error displaying debug tools section: ${error.message}`);
+                    handleError(error, 'debugTools');
+                }
+                
+                // Display Debug Statements Section
+                try {
+                    displayDebugStatementsSection(review.debug_statements || []);
+                } catch (error) {
+                    console.error(`Error displaying debug statements section: ${error.message}`);
+                    handleError(error, 'debugStatements');
+                }
+                
+                // Display Code Clones
+                const clonesDiv = document.getElementById('codeClones');
+                if (review.code_clones && review.code_clones.length > 0) {
+                    clonesDiv.innerHTML = review.code_clones.map(clone => 
+                        `<div class="review-item quality-item">
+                            <i class="fas fa-code-branch me-2"></i>${clone}
+                        </div>`
+                    ).join('');
+                } else {
+                    clonesDiv.innerHTML = '<div class="no-results"><i class="fas fa-check-circle me-2"></i>No code clones found</div>';
+                }
+                
+                // Display Code Explanations
+                const explanationsDiv = document.getElementById('codeExplanations');
+                if (review.code_explanations) {
+                    // Check if there are no issues to explain
+                    if (review.code_explanations.trim() === "No code quality issues to explain") {
+                        explanationsDiv.innerHTML = '<div class="no-results"><i class="fas fa-check-circle me-2"></i>No code quality issues to explain</div>';
+                    } else {
+                        let explanationText = review.code_explanations.trim();
+                        
+                        // Remove the main title if present
+                        explanationText = explanationText.replace(/^# Code Quality Explanations\n\n/, '');
+                        
+                        // Remove any leading ": " or malformed prefixes
+                        if (explanationText.startsWith(': ')) {
+                            explanationText = explanationText.substring(2);
+                        }
+                        
+                        // Remove any malformed prefixes like "low) Issue:"
+                        explanationText = explanationText.replace(/^[a-z]+\)\s*Issue:\s*/, '');
+                        
+                        // Try to parse as structured format first
+                        let issues = [];
+                        
+                        // Check if the response has our expected structure
+                        if (explanationText.includes('## Issue:')) {
+                            // Split into individual issue explanations
+                            issues = explanationText.split('## Issue:').filter(exp => exp.trim() !== '');
+                        } else {
+                            // Fallback: try to extract issues from the malformed response
+                            const issueMatches = explanationText.match(/Issue:\s*([^\n]+)/g);
+                            if (issueMatches) {
+                                issues = issueMatches.map(match => {
+                                    // Extract just the issue description
+                                    return match.replace('Issue:', '').trim();
+                                });
+                            } else {
+                                // Last resort: split by severity or other patterns
+                                issues = explanationText.split('-').filter(part => part.trim() !== '');
+                            }
+                        }
+                        
+                        if (issues.length > 0) {
+                            explanationsDiv.innerHTML = issues.map(issue => {
+                                // Clean up the issue text
+                                let cleanIssue = issue.trim();
+                                
+                                // Remove any remaining prefixes
+                                cleanIssue = cleanIssue.replace(/^[-:*\s]+/, '');
+                                
+                                // Try to extract severity if present
+                                const severityMatch = cleanIssue.match(/\(Severity:\s*(low|medium|high)\)/i);
+                                const severity = severityMatch ? severityMatch[1] : 'medium';
+                                const message = cleanIssue.replace(/\(Severity:\s*(low|medium|high)\)/i, '').trim();
+                                
+                                // For now, create a simple explanation since the model isn't providing structured data
+                                return `
+                                    <div class="review-item explanation-item">
+                                        <div class="explanation-header">
+                                            <i class="fas fa-lightbulb me-2"></i>
+                                            <strong>${message}</strong>
+                                        </div>
+                                        <div class="explanation-body">
+                                            <div class="explanation-section">
+                                                <div class="explanation-label">Why it's a problem:</div>
+                                                <div class="explanation-text">
+                                                    This issue affects code quality and maintainability. ${severity === 'high' ? 'It should be fixed immediately.' : 'It should be addressed soon.'}
+                                                </div>
+                                            </div>
+                                            <div class="explanation-section">
+                                                <div class="explanation-label">How to fix:</div>
+                                                <div class="explanation-text">
+                                                    Review the code and make the necessary changes according to best practices.
+                                                </div>
+                                            </div>
+                                            <div class="explanation-section">
+                                                <div class="explanation-label">Best practice:</div>
+                                                <div class="explanation-text">
+                                                    Follow established coding standards and regularly review your code for quality issues.
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('');
+                        } else {
+                            explanationsDiv.innerHTML = '<div class="no-results"><i class="fas fa-check-circle me-2"></i>No code explanations available</div>';
+                        }
+                    }
+                } else {
+                    explanationsDiv.innerHTML = '<div class="no-results"><i class="fas fa-check-circle me-2"></i>No code explanations available</div>';
+                }     
+        
+                // Display Architectural Issues
+                const archDiv = document.getElementById('architecturalIssues');
+                if (review.architectural_issues && review.architectural_issues.length > 0) {
+                    archDiv.innerHTML = review.architectural_issues.map(issue => 
+                        `<div class="review-item security-item">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            ${issue}
+                        </div>`
+                    ).join('');
+                } else {
+                    archDiv.innerHTML = '<div class="no-results"><i class="fas fa-check-circle me-2"></i>No architectural issues found</div>';
+                }
+                
+                // Display AI Analysis with proper markdown styling
+                const aiDiv = document.getElementById('aiAnalysis');
+                if (review.ai_analysis) {
+                    // Configure marked options
+                    marked.setOptions({
+                        gfm: true, // GitHub Flavored Markdown
+                        breaks: true,
+                        headerIds: true
+                    });
+                    
+                    try {
+                        const htmlContent = marked.parse(review.ai_analysis);
+                        aiDiv.innerHTML = `
+                            <div class="markdown-content ai-item">
+                                ${htmlContent}
+                            </div>`;
+                    } catch (error) {
+                        console.error(`Markdown parsing error: ${error.message}`);
+                        aiDiv.innerHTML = `<div class="alert alert-warning">${review.ai_analysis}</div>`;
+                    }
+                } else {
+                    aiDiv.innerHTML = '<div class="no-results"><i class="fas fa-robot me-2"></i>No AI analysis available</div>';
+                }
+            } catch (error) {
+                console.error(`Error in displayReview: ${error.message}`);
+                console.error(`Error stack: ${error.stack}`);
+                document.getElementById('errorMessage').textContent = `Error displaying results: ${error.message}`;
+                document.getElementById('errorMessage').classList.remove('d-none');
+            }
+        }
+        
+        /**
+         * Display the Code Quality section (pylint and style issues only)
+         * @param {Array} codeQualityIssues - The list of code quality issues
+         */
+        function displayQualitySection(codeQualityIssues) {
+            const qualityDiv = document.getElementById('codeQuality');
+            
+            if (!qualityDiv) {
+                console.error("ERROR: Could not find codeQuality element");
+                return;
+            }
+            
+            if (codeQualityIssues.length > 0) {
+                qualityDiv.innerHTML = codeQualityIssues.map(issue => `
+                    <div class="review-item quality-item">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <i class="fas fa-code me-2"></i>${issue.message}
+                            </div>
+                            <span class="badge bg-${getSeverityColor(issue.severity)}">
+                                ${issue.severity?.toUpperCase() || 'MEDIUM'}
+                            </span>
+                        </div>
+                        ${issue.suggestion ? `
+                            <div class="suggestion mt-2">
+                                <i class="fas fa-lightbulb me-2"></i>${issue.suggestion}
+                            </div>` : ''
+                        }
+                    </div>
+                `).join('');
+            } else {
+                qualityDiv.innerHTML = `
+                    <div class="no-results">
+                        <i class="fas fa-check-circle me-2"></i>
+                        No code quality issues found
+                    </div>
+                `;
+            }
+        }
+        
+        /**
+         * Display the Debug Tools section
+         * @param {Array} debugTools - The list of debug tools
+         */
+        function displayDebugToolsSection(debugTools) {
+            const debugToolsDiv = document.getElementById('debugTools');
+            
+            if (!debugToolsDiv) {
+                console.error("ERROR: Could not find debugTools element");
+                return;
+            }
+            
+            if (debugTools.length > 0) {
+                debugToolsDiv.innerHTML = debugTools.map(tool => `
+                    <div class="review-item debug-tool-item">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <i class="fas fa-wrench me-2"></i>${tool.message}
+                            </div>
+                            <span class="badge bg-${getSeverityColor(tool.severity)}">
+                                ${tool.severity?.toUpperCase() || 'MEDIUM'}
+                            </span>
+                        </div>
+                        ${tool.suggestion ? `
+                            <div class="suggestion mt-2">
+                                <i class="fas fa-lightbulb me-2"></i>${tool.suggestion}
+                            </div>` : ''
+                        }
+                    </div>
+                `).join('');
+            } else {
+                debugToolsDiv.innerHTML = '<div class="no-results"><i class="fas fa-check-circle me-2"></i>No debugging tools found</div>';
+            }
+        }
+        
+        /**
+         * Display the Debug Statements section
+         * @param {Array} debugStatements - The list of debug statements
+         */
+        function displayDebugStatementsSection(debugStatements) {
+            const debugStatementsDiv = document.getElementById('debugCode');
+            
+            if (!debugStatementsDiv) {
+                console.error("ERROR: Could not find debugCode element");
+                return;
+            }
+            
+            if (debugStatements.length > 0) {
+                debugStatementsDiv.innerHTML = debugStatements.map(statement => `
+                    <div class="review-item debug-code-item">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <i class="fas fa-bug me-2"></i>${statement.message}
+                            </div>
+                            <span class="badge bg-${getSeverityColor(statement.severity)}">
+                                ${statement.severity?.toUpperCase() || 'MEDIUM'}
+                            </span>
+                        </div>
+                        ${statement.suggestion ? `
+                            <div class="suggestion mt-2">
+                                <i class="fas fa-lightbulb me-2"></i>${statement.suggestion}
+                            </div>` : ''
+                        }
+                    </div>
+                `).join('');
+            } else {
+                debugStatementsDiv.innerHTML = '<div class="no-results"><i class="fas fa-check-circle me-2"></i>No debug statements found</div>';
+            }
+        }
+        
+        /**
+         * Convert severity level to Bootstrap color class
+         * @param {string} severity - The severity level (high, medium, low)
+         * @returns {string} Bootstrap color class name
+         */
+        function getSeverityColor(severity) {
+            switch (severity?.toLowerCase()) {
+                case 'high': return 'danger';
+                case 'medium': return 'warning';
+                case 'low': return 'info';
+                default: return 'secondary';
+            }
+        }
+        
+        /**
+         * Handle errors in a specific section
+         * @param {Error} error - The error object
+         * @param {string} section - The section ID where the error occurred
+         */
+        function handleError(error, section) {
+            console.error(`Error in ${section}: ${error.message}`);
+            console.error(`Error stack: ${error.stack}`);
+            const element = document.getElementById(section);
+            if (element) {
+                element.innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Error displaying ${section}: ${error.message}
+                        <br>
+                        <small>Check the console for more details.</small>
+                    </div>
+                `;
+            } else {
+                console.error(`Could not find element with ID: ${section}`);
+            }
+        }
+        
+        /**
+         * Export results in different formats
+         * @param {string} format - The export format (json, markdown)
+         */
+        function exportResults(format) {
+            const prUrl = document.getElementById('prUrl').value;
+            const timestamp = new Date().toISOString();
+            
+            // Collect all review data
+            const reviewData = {
+                timestamp: timestamp,
+                prUrl: prUrl,
+                results: {
+                    security: document.getElementById('securityRisks').innerText,
+                    missingFiles: document.getElementById('missingFiles').innerText,
+                    codeQuality: document.getElementById('codeQuality').innerText,
+                    debugTools: document.getElementById('debugTools').innerText,
+                    debugStatements: document.getElementById('debugCode').innerText,
+                    codeClones: document.getElementById('codeClones').innerText,
+                    codeExplanations: document.getElementById('codeExplanations').innerText,
+                    architecturalIssues: document.getElementById('architecturalIssues').innerText,
+                    aiAnalysis: document.getElementById('aiAnalysis').innerText
+                }
+            };
+            
+            switch (format) {
+                case 'json':
+                    exportAsJson(reviewData);
+                    break;
+                case 'markdown':
+                    exportAsMarkdown(reviewData);
+                    break;
+                default:
+                    console.error(`Unknown export format: ${format}`);
+            }
+        }
+        
+        /**
+         * Export results as JSON
+         * @param {Object} data - The review data
+         */
+        function exportAsJson(data) {
+            const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `pr-review-${Date.now()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+        
+        /**
+         * Export results as Markdown
+         * @param {Object} data - The review data
+         */
+        function exportAsMarkdown(data) {
+            let markdown = `# PR Review Report\n\n`;
+            markdown += `**PR URL:** ${data.prUrl}\n\n`;
+            markdown += `**Generated:** ${new Date(data.timestamp).toLocaleString()}\n\n`;
+            
+            markdown += `## Security Risks\n\n${data.results.security}\n\n`;
+            markdown += `## Missing Files\n\n${data.results.missingFiles}\n\n`;
+            markdown += `## Code Quality\n\n${data.results.codeQuality}\n\n`;
+            markdown += `## Debug Tools\n\n${data.results.debugTools}\n\n`;
+            markdown += `## Debug Statements\n\n${data.results.debugStatements}\n\n`;
+            markdown += `## Code Clones\n\n${data.results.codeClones}\n\n`;
+            markdown += `## Code Explanations\n\n${data.results.codeExplanations}\n\n`;
+            markdown += `## Architectural Issues\n\n${data.results.architecturalIssues}\n\n`;
+            markdown += `## AI Analysis\n\n${data.results.aiAnalysis}\n`;
+            
+            const blob = new Blob([markdown], {type: 'text/markdown'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `pr-review-${Date.now()}.md`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>

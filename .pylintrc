@@ -1,0 +1,8 @@
+[MESSAGES CONTROL]
+# A good baseline that is much faster than running all checks.
+# It focuses on actual errors, warnings, and basic style conventions.
+enable=errors,warnings,basic
+
+[REPORTS]
+# Disable generating reports, which is not needed for JSON output.
+reports=no
